@@ -1,0 +1,25 @@
+{
+  "dataset": "cifar10",
+  "tfds_version": "3.0.2",
+  "class_names": [
+    "bird",
+    "cat",
+    "deer",
+    "dog",
+    "frog"
+  ],
+  "original_to_new": {
+    "2": 0,
+    "3": 1,
+    "4": 2,
+    "5": 3,
+    "6": 4
+  },
+  "new_to_name": {
+    "0": "bird",
+    "1": "cat",
+    "2": "deer",
+    "3": "dog",
+    "4": "frog"
+  }
+}

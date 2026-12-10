@@ -1,0 +1,92 @@
+{
+  "dataset": "cifar10",
+  "tfds_version": "3.0.2",
+  "seed": 2033,
+  "near_duplicate_method": "64-bit dHash (grayscale, 8x9 area resize), Hamming distance",
+  "near_duplicate_threshold_bits": 4,
+  "candidates_skipped_during_sampling": [],
+  "min_cross_split_dhash_distance": 9,
+  "checks": [
+    {
+      "check": "Total number of selected images is 500",
+      "passed": true,
+      "evidence": "500 rows"
+    },
+    {
+      "check": "Split sizes are 300 / 100 / 100",
+      "passed": true,
+      "evidence": "{'train': 300, 'val': 100, 'test': 100}"
+    },
+    {
+      "check": "Every class has 60 / 20 / 20 images",
+      "passed": true,
+      "evidence": "see class table below"
+    },
+    {
+      "check": "All images are 32x32x3",
+      "passed": true,
+      "evidence": "(500, 32, 32, 3)"
+    },
+    {
+      "check": "RGB format: uint8 with 3 colour channels",
+      "passed": true,
+      "evidence": "uint8"
+    },
+    {
+      "check": "No invalid/corrupted images (all decoded, none blank)",
+      "passed": true,
+      "evidence": "min pixel std = 17.10"
+    },
+    {
+      "check": "Labels are valid (0-4, original IDs in {2..6}, names match)",
+      "passed": true,
+      "evidence": "all rows checked"
+    },
+    {
+      "check": "Only the five assigned classes appear",
+      "passed": true,
+      "evidence": "[2, 3, 4, 5, 6]"
+    },
+    {
+      "check": "No duplicate sample IDs",
+      "passed": true,
+      "evidence": "500 unique"
+    },
+    {
+      "check": "No duplicate TFDS ids",
+      "passed": true,
+      "evidence": "500 unique"
+    },
+    {
+      "check": "No exact duplicate image hashes",
+      "passed": true,
+      "evidence": "500 unique hashes"
+    },
+    {
+      "check": "Test images come only from official test; train/val only from official train",
+      "passed": true,
+      "evidence": "checked"
+    },
+    {
+      "check": "No cross-split leakage by TFDS id or hash",
+      "passed": true,
+      "evidence": "each id/hash appears in one split"
+    },
+    {
+      "check": "No cross-split near-duplicates (dHash distance <= 4)",
+      "passed": true,
+      "evidence": "0 pairs; minimum cross-split distance = 9 bits"
+    },
+    {
+      "check": "Selection is reproducible with seed 2033",
+      "passed": true,
+      "evidence": "regenerated manifest is identical"
+    },
+    {
+      "check": "Reloading from the manifest gives identical data",
+      "passed": true,
+      "evidence": "SHA-256 verified"
+    }
+  ],
+  "all_passed": true
+}
