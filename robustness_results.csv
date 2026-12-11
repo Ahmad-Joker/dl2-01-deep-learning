@@ -1,0 +1,21 @@
+Model,Condition,Accuracy
+Model A,Original,0.37
+Model A,Brightness,0.32
+Model A,Contrast,0.34
+Model A,Gaussian Noise,0.3
+Model A,Rotation,0.35
+Model A-D,Original,0.36
+Model A-D,Brightness,0.31
+Model A-D,Contrast,0.4
+Model A-D,Gaussian Noise,0.36
+Model A-D,Rotation,0.36
+MobileNetV2 B0,Original,0.8
+MobileNetV2 B0,Brightness,0.78
+MobileNetV2 B0,Contrast,0.8
+MobileNetV2 B0,Gaussian Noise,0.33
+MobileNetV2 B0,Rotation,0.85
+MobileNetV2 B1,Original,0.83
+MobileNetV2 B1,Brightness,0.8
+MobileNetV2 B1,Contrast,0.81
+MobileNetV2 B1,Gaussian Noise,0.33
+MobileNetV2 B1,Rotation,0.8
