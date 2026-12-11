@@ -1,0 +1,3 @@
+model,total_params,trainable_params,non_trainable_params,trainable_backbone_params,trainable_head_params
+B0,2299141,41157,2257984,0,41157
+B1,2299141,1236037,1063104,1194880,41157
