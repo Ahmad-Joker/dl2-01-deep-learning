@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="space">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Neural Odyssey · Inside the Mind of a CNN · DL2-01</title>
+<!-- Fonts are optional: without a connection the page falls back to system fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/odyssey.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home" aria-label="Neural Odyssey, start page"><canvas id="logo" width="32" height="32" aria-hidden="true"></canvas><div><b>Neural Odyssey</b><span>Inside the mind of a CNN · DL2-01 · Role A</span></div></a>
+  <nav class="modes" id="modes" aria-label="Study mode">
+    <a href="#home" data-mode="learn"><i aria-hidden="true">◎</i>Learn</a>
+    <a href="#map" data-mode="explore"><i aria-hidden="true">✦</i>Explore</a>
+    <a href="#exam" data-mode="test"><i aria-hidden="true">✓</i>Test myself</a>
+  </nav>
+  <div class="tools">
+    <div class="seg" id="modelSeg" role="group" aria-label="Model"><button data-m="A" aria-pressed="true" title="Model A: standard conv2">A</button><button data-m="A-D" aria-pressed="false" title="Model A-D: conv2 with dilation 2">A-D</button></div>
+    <button class="pax" id="paxBtn" type="button" aria-label="Choose the passenger image"><canvas id="paxThumb" width="32" height="32"></canvas><span id="paxName">bird<small>dl201_300</small></span></button>
+    <button class="icon" id="setBtn" type="button" aria-label="Settings: theme, motion, presentation">⚙</button>
+  </div>
+</header>
+<nav class="sub" id="sub" aria-label="Sections"></nav>
+<main id="main">
+  <section class="view" id="v-home" aria-label="Start"></section>
+  <section class="view full" id="v-voyage" aria-label="Neural voyage"></section>
+  <section class="view" id="v-dataset" aria-label="Dataset laboratory"></section>
+  <section class="view" id="v-prep" aria-label="Preprocessing laboratory"></section>
+  <section class="view" id="v-notebook" aria-label="Notebook explorer"></section>
+  <section class="view" id="v-team" aria-label="Team knowledge"></section>
+  <section class="view full" id="v-map" aria-label="Network map"></section>
+  <section class="view" id="v-conv" aria-label="Convolution playground"></section>
+  <section class="view" id="v-dilation" aria-label="Model A versus Model A-D"></section>
+  <section class="view" id="v-math" aria-label="Mathematical playground"></section>
+  <section class="view" id="v-train" aria-label="Learning simulator"></section>
+  <section class="view" id="v-results" aria-label="Real results"></section>
+  <section class="view" id="v-exam" aria-label="Exam"></section>
+  <section class="view" id="v-modify" aria-label="Live modification practice"></section>
+  <section class="view" id="v-professor" aria-label="Professor simulation"></section>
+</main>
+
+<dialog id="paxDlg" aria-labelledby="paxTitle">
+  <div class="dh"><h2 id="paxTitle">Choose the passenger</h2><button class="btn sm" data-close>Done</button></div>
+  <div class="db" id="paxBody"></div>
+</dialog>
+<dialog id="setDlg" aria-labelledby="setTitle">
+  <div class="dh"><h2 id="setTitle">Settings</h2><button class="btn sm" data-close>Done</button></div>
+  <div class="db" id="setBody"></div>
+</dialog>
+<div class="present" id="present" hidden role="dialog" aria-label="Presentation mode"></div>
+
+<noscript><p style="padding:90px 20px">Neural Odyssey needs JavaScript. Open it in a current browser.</p></noscript>
+<script src="data/site_data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/content.js"></script>
+<script src="js/demos.js"></script>
+<script src="js/voyage.js"></script>
+<script src="js/map.js"></script>
+<script src="js/labs.js"></script>
+<script src="js/mathlab.js"></script>
+<script src="js/training.js"></script>
+<script src="js/notebook.js"></script>
+<script src="js/results.js"></script>
+<script src="js/exam.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
