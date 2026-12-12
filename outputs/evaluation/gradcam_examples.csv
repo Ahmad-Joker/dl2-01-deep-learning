@@ -1,0 +1,9 @@
+sample_id,true,selection,model,predicted,confidence
+dl201_420,cat,correct for both,A,cat,0.299
+dl201_420,cat,correct for both,B1,cat,0.931
+dl201_442,deer,correct for both,A,deer,0.3
+dl201_442,deer,correct for both,B1,deer,0.767
+dl201_403,bird,incorrect for both,A,cat,0.303
+dl201_403,bird,incorrect for both,B1,cat,0.701
+dl201_422,cat,incorrect for both,A,deer,0.247
+dl201_422,cat,incorrect for both,B1,bird,0.33

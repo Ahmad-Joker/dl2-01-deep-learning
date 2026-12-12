@@ -1,0 +1,5 @@
+model,experiment,total_params,trainable_params,non_trainable_params,epochs,learning_rate,training_time_s,training_device,best_val_epoch,best_val_loss,val_accuracy_at_best,clean_accuracy,clean_macro_f1,blur_accuracy,blur_macro_f1,blur_accuracy_drop_pp,blur_f1_drop_pp,gray_accuracy,gray_macro_f1,gray_accuracy_drop_pp,gray_f1_drop_pp,cpu_latency_mean_ms,cpu_latency_median_ms,n_test
+A,"scratch CNN, random init",25829,25829,0,12,0.001,34.05,CPU (laptop),10,1.5267,0.35,0.37,0.3235,0.38,0.3306,-1.0,-0.7,0.2,0.0672,17.0,25.6,8.258,8.018,100
+A-D,"scratch CNN, conv2 dilation 2",25829,25829,0,12,0.001,21.35,CPU (laptop),12,1.5259,0.32,0.36,0.2932,0.36,0.2946,0.0,-0.1,0.2,0.0667,16.0,22.7,9.338,9.147,100
+B0,"MobileNetV2 ImageNet, frozen backbone",2299141,41157,2257984,8,0.001,14.52,GPU,7,0.5453,0.77,0.8,0.7955,0.77,0.7721,3.0,2.3,0.63,0.6309,17.0,16.5,122.286,119.397,100
+B1,B0 + last 20 backbone layers fine-tuned (BN frozen),2299141,1236037,1063104,4,1e-05,12.17,GPU,1,0.5012,0.79,0.83,0.8267,0.77,0.7706,6.0,5.6,0.65,0.6527,18.0,17.4,122.046,119.427,100

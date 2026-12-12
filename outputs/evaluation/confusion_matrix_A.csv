@@ -1,0 +1,6 @@
+,pred bird,pred cat,pred deer,pred dog,pred frog
+true bird,0,5,8,4,3
+true cat,0,13,2,5,0
+true deer,0,2,11,3,4
+true dog,0,8,6,5,1
+true frog,0,3,8,1,8
