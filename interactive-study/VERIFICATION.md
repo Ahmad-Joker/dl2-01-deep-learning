@@ -102,3 +102,48 @@ Date: 2026-12-12. Tested in the Chromium-based browser built into the Claude des
 - Accessibility relies on canvas descriptions plus the text panels. A screen-reader pass is still needed.
 - The voyage scenes for dropout and backpropagation are illustrations (labelled as such). Dropout masks are random by nature, and gradients were not exported.
 - Teammates' parts are shown from their saved result files. The site cannot run MobileNetV2 in the browser.
+
+## 4. Team labs update (2026-12-21)
+
+The site now covers Adham's part (Role B) and Jasmine's part (Role C), not only Role A. They were tested in the same browser, served from localhost.
+
+### Data checks
+
+| Check | Result |
+|---|---|
+| Jasmine's test views rebuilt in the browser | The blur (3 × 3 Gaussian, σ = 0.8, reflect padding) and greyscale (0.2989 R + 0.587 G + 0.114 B) views were re-implemented from her cell 12. Model A and A-D predictions on all 100 test images × 3 views agree with her `per_image_predictions.csv`: **600 / 600**. The largest probability difference is 0.00005, which is her 4-decimal rounding. |
+| Confusion matrices and metrics | Recomputed in the browser from her 1,200 per-image predictions for all 4 models × 3 views. Accuracy and macro-F1 are equal to `clean_metrics.csv` and `robustness_results.csv` in **12 / 12** cases. The four clean matrices equal `confusion_matrix_*.csv`. All four Wilson intervals equal hers. |
+| Grad-CAM for A and A-D | The browser computes the gradient by hand: softmax → dense layers → GAP → max pooling → conv3. The channel weights α<sub>k</sub> were compared with central finite differences on 220 checks (2 models × 5 images × 22 channels). The largest error is 9.6 × 10⁻⁹, against weights up to 1.9 × 10⁻⁴. The TensorFlow environment had been cleaned from this machine, so the maps were **not** compared numerically with TensorFlow's own Grad-CAM. They use the forward pass that matches Keras, plus a verified gradient. |
+| Adham's freeze rule | Re-implemented from `apply_fine_tune_freeze` (his cell 35) over `b1_freeze_status.csv`. Last 20 layers with BatchNormalization frozen gives 1,194,880 trainable backbone weights, equal to `transfer_parameter_counts.csv`. Last 30 gives 1,510,720, equal to the printed output of his practice cell 56. Other settings are labelled "calculated, not trained". |
+| Parameter formulas | Head (1280 + 1) × 32 + (32 + 1) × 5 = 41,157. Example backbone layers: 160 × 960 = 153,600, 3 × 3 × 960 = 8,640, 960 × 320 = 307,200, 320 × 1280 = 409,600, BN 4 × 1280 = 5,120. Each equals the freeze table. |
+| Exam answers about Roles B and C | Each numeric answer was checked against the files: 41,157, 40,992, 8,640, 1,551,877, bird recall 13 / 20, 99 greyscale "cat" predictions for A, 1,200 rows, A-D dog → cat = 10. |
+| Teammates' notebooks | Copied read-only with their saved outputs. Library warning logs (stderr) are left out because they contained local file paths. |
+| Privacy | None of the spreadsheet's 100 IDs and Arabic names appear in any site file. There is no Arabic text, no credential-like string and no e-mail address. |
+| Checkpoints | `export_team_data.py` never opens them. Their SHA-256 hashes are identical before and after. |
+
+### Functional tests
+
+| Area | Result |
+|---|---|
+| All 17 views, desktop and 375 px phone | No console errors and no horizontal page overflow. The confusion matrix scrolls inside its card on phones. |
+| Adham's lab | Freeze slider, presets, BatchNormalization toggle, layer tap, curves toggle, weight-change dot tap, reveal answers. All work. |
+| Jasmine's lab | Model, view and class filters, errors-only, confusion cell → image list, image detail with three views, live predictions and Grad-CAM for any class, 600-prediction recompute (about 30 s), browser timing. All work. |
+| Notebook explorer | Switches between the three notebooks. Deep links such as `#notebook/adham:35` and `#notebook/jasmine:19` open and highlight the cell. Line explanations work. Old links like `#notebook/75` return to Ahmad's notebook. |
+| Exam | All 127 questions render. There are two new topics (Adham 14 questions, Jasmine 13). |
+| Professor simulation | Sessions run end to end for each role (Ahmad, Adham, Jasmine), with role-specific questions, modification drills and sample answers. |
+| Offline file | Rebuilt (15 scripts inlined, 3.6 MB). Opened alone over HTTP, it made no other requests and all new views work. |
+
+### Corrections made while checking
+
+- The Team overview page said the pretrained models "lose much less" on greyscale. That was wrong: B0 loses 17 points and B1 loses 18, like A's 17. It now says they lose about as many points but stay at 63–65% and still recognize every class, while A predicts "cat" for 99 of 100 greyscale images.
+- Draft lab text was checked against the data before publishing. "Model A after 12 epochs" was changed to its best epoch (10). "Exactly the size measured" was changed to the measured 0.00017 against the expected 0.0002.
+
+### Scores after this update (honest, out of 10)
+
+| Category | Before | Now | Why |
+|---|---|---|---|
+| Faithfulness to the real implementation | 9.5 | 9.5 | New numbers are checked against the files. Grad-CAM was not compared with TensorFlow directly. |
+| Feature coverage of the brief | 8 | 9 | All three roles now have labs, notebooks, exam topics and drills. B0 and B1 still cannot run in the browser. |
+| Exam preparation value | 8.5 | 9 | 127 questions and a professor simulation for every role. |
+| Mobile and tablet | 7.5 | 7.5 | The new pages fit at 375 px, but tapping single layer bars on a phone is fiddly (the slider is the main control). |
+| Accessibility | 6.5 | 6.5 | Same approach as before. Still no screen-reader audit. |

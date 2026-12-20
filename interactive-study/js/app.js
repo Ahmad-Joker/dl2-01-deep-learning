@@ -10,7 +10,7 @@ NO.views = NO.views || {};
 
 /* ---------- the three study modes and their sections ---------- */
 const SECTIONS = {
-  learn: [['home', 'Start', 'prep'], ['voyage', 'Neural voyage', 'conv'], ['dataset', 'Dataset lab', 'prep'], ['prep', 'Preprocessing lab', 'prep'], ['notebook', 'Notebook explorer', 'math'], ['team', 'Team knowledge', 'eval']],
+  learn: [['home', 'Start', 'prep'], ['voyage', 'Neural voyage', 'conv'], ['dataset', 'Dataset lab', 'prep'], ['prep', 'Preprocessing lab', 'prep'], ['notebook', 'Notebook explorer', 'math'], ['team', 'Team overview', 'eval'], ['transfer', 'Adham: transfer learning', 'train'], ['evaluation', 'Jasmine: evaluation', 'eval']],
   explore: [['map', 'Network map', 'conv'], ['conv', 'Convolution playground', 'conv'], ['dilation', 'A vs A-D', 'dil'], ['math', 'Maths playground', 'math'], ['train', 'Learning simulator', 'train'], ['results', 'Real results', 'ok']],
   test: [['exam', 'Exam questions', 'ok'], ['modify', 'Live modification', 'train'], ['professor', 'Professor simulation', 'dil']]
 };
@@ -111,7 +111,7 @@ const home = {
         </div>
       </div>
       <div class="modecards">
-        <a href="#voyage/dataset"><b>Learn</b><span>A guided voyage, two labs on your data, your notebook line by line, and the team's models.</span><small><i>Neural voyage</i><i>Dataset lab</i><i>Preprocessing</i><i>Notebook</i></small></a>
+        <a href="#voyage/dataset"><b>Learn</b><span>A guided voyage, two labs on your data, all three notebooks line by line, and labs for Adham's and Jasmine's parts.</span><small><i>Neural voyage</i><i>Dataset lab</i><i>Preprocessing</i><i>Notebooks</i><i>Adham's lab</i><i>Jasmine's lab</i></small></a>
         <a href="#map"><b>Explore</b><span>A zoomable network map with real feature maps, a convolution playground, the dilation explorer, calculators and your results.</span><small><i>Network map</i><i>Convolution</i><i>A vs A-D</i><i>Maths</i><i>Results</i></small></a>
         <a href="#exam"><b>Test myself</b><span id="homeProgress">${NO.examCount ? NO.examCount() : 100} exam questions, live code-modification drills and a timed professor simulation.</span><small><i>Exam</i><i>Live modification</i><i>Professor</i></small></a>
       </div>

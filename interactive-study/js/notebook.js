@@ -41,8 +41,45 @@ const NOTES = {
   79: {what: 'Handover code for Adham and Jasmine: load the exact split from the manifest, verifying IDs and hashes.', why: 'Transfer learning and evaluation use the same 500 images.'}
 };
 
+/* study notes for the teammates' notebooks */
+const NOTES_TEAM = {
+  adham: {
+    10: {what: 'Your handover function, copied unchanged: B0 and B1 train on exactly the same 300 / 100 / 100 images as Model A.', link: ['dataset', 'Dataset lab']},
+    14: {what: 'MobileNetV2 preprocessing: x / 127.5 − 1 maps [0, 255] to [−1, 1], the scale the ImageNet weights were trained on. The asserts stop double scaling.', link: ['transfer', 'Adham\'s lab']},
+    23: {what: 'build_model_b0: the ImageNet MobileNetV2 without its top, frozen (trainable = False), called with training=False, followed by the same kind of head as your models.', formula: 'head: (1280 + 1) × 32 + (32 + 1) × 5 = 41,157 trainable parameters', link: ['transfer', 'Adham\'s lab']},
+    29: {what: 'Training loop shared by B0 and B1: same seed, same augmentation, ModelCheckpoint on val_loss (the test set is never used).'},
+    32: {what: 'Part 9: proves the freeze. Every backbone value after B0 training is identical to the ImageNet weights; only the 4 head variables changed.', link: ['transfer', 'Weight-change proof']},
+    35: {what: 'apply_fine_tune_freeze: unfreeze the last N backbone layers but keep BatchNormalization frozen; recompile with learning rate 0.00001.', mistake: 'Forgetting backbone.trainable = True first: then no layer inside can become trainable.', link: ['transfer', 'Freeze calculator']},
+    43: {what: 'Part 12: compares the best B0 and best B1 checkpoints variable by variable. Frozen groups change by exactly 0.', link: ['transfer', 'Weight-change proof']},
+    56: {what: 'Live-modification practice: change PRACTICE_LAST_N or PRACTICE_KEEP_BN_FROZEN and compare the parameter counts, without training.', link: ['transfer', 'Freeze calculator']}
+  },
+  jasmine: {
+    4: {what: 'Your handover loader again: the test split is the 100 locked images (20 per class).'},
+    5: {what: 'Each model gets the scale it was trained with: x / 255 for A and A-D, preprocess_input for B0 and B1. Mixing them up would be a silent bug.'},
+    7: {what: 'Predictions and metrics for all four models, plus the 95% Wilson interval for accuracy.', link: ['evaluation', 'Jasmine\'s lab']},
+    12: {what: 'The two robustness views: a 3 × 3 Gaussian blur (σ = 0.8, reflect padding) and greyscale copied to 3 channels. Both are rebuilt exactly in the browser.', link: ['evaluation', 'Robustness']},
+    19: {what: 'Grad-CAM: gradient of the predicted class probability with respect to the last convolution maps, averaged per channel (α_k), weighted sum, ReLU, normalize, resize.', formula: 'map = ReLU(Σ_k α_k A^k), α_k = mean over positions of ∂y^c / ∂A^k', link: ['evaluation', 'Grad-CAM']},
+    22: {what: 'CPU latency: 20 warm-up calls, then 200 timed single-image predictions per model with time.perf_counter().', link: ['evaluation', 'Latency']},
+    32: {what: 'The most frequent confusions per model: the largest off-diagonal cells of each confusion matrix.', link: ['evaluation', 'Confusions']}
+  }
+};
+
 /* line glossary: matched against the selected line */
 const GLOSS = [
+  [/MobileNetV2\(/, 'Builds MobileNetV2 with ImageNet weights; include_top=False drops its 1,000-class classifier.'],
+  [/\.trainable\s*=/, 'trainable = False freezes the weights (used but never updated); True lets the optimizer change them.'],
+  [/BatchNormalization/, 'Normalizes activations with a running mean and variance, then scales (γ) and shifts (β).'],
+  [/training=False/, 'Runs the layer in inference mode: BatchNormalization uses its stored statistics, Dropout does nothing.'],
+  [/GradientTape/, 'Records the operations so TensorFlow can compute gradients (used here for Grad-CAM).'],
+  [/tape\.gradient/, 'The gradient of the class score with respect to the feature maps.'],
+  [/reduce_mean\(gradients/, 'α_k: the average gradient of each feature map, its importance for the class.'],
+  [/depthwise_conv2d/, 'Applies the same 3 × 3 kernel to each channel separately (used for the blur).'],
+  [/rgb_to_grayscale/, 'Grey = 0.2989 R + 0.587 G + 0.114 B.'],
+  [/REFLECT/, 'Pads by mirroring the border pixels instead of adding zeros.'],
+  [/confusion_matrix/, 'Counts true class (rows) against predicted class (columns).'],
+  [/f1_score|precision_score|recall_score/, 'scikit-learn metric; average="macro" gives every class the same weight.'],
+  [/wilson/, '95% Wilson interval: a confidence range for an accuracy measured on few images.'],
+  [/tf\.device\("\/CPU/, 'Forces the computation onto the CPU, for a fair latency measurement.'],
   [/set_random_seed/, 'Seeds Python, NumPy and TensorFlow at once, so random initialization, shuffling and augmentation repeat exactly.'],
   [/enable_op_determinism/, 'Forces deterministic GPU/CPU kernels (slightly slower, same results each run on the same machine).'],
   [/default_rng\(/, 'NumPy\'s modern random generator, seeded: every permutation it returns is reproducible.'],
@@ -95,9 +132,11 @@ const GLOSS = [
 ];
 const explainLine = l => { const hits = GLOSS.filter(([re]) => re.test(l)).map(x => x[1]); return hits.length ? hits.slice(0, 3) : ['A plain Python statement: read it with the surrounding comment.']; };
 
-let el, secs = [], cur = 0, selLine = null, filter = '';
+let el, secs = [], cur = 0, selLine = null, filter = '', nbKey = 'ahmad';
+const NBTITLE = {ahmad: 'Ahmad_Data_and_Scratch_CNN.ipynb', adham: 'adham_Transfer_Learning_and_Fine_Tuning.ipynb', jasmine: 'Jasmine_Evaluation.ipynb'};
+const noteFor = i => nbKey === 'ahmad' ? NOTES[i] : (NOTES_TEAM[nbKey] || {})[i];
 function sections() {
-  const cells = NO.D.notebook.cells; const out = []; let s = null;
+  const cells = NO.nb(nbKey).cells; const out = []; let s = null;
   cells.forEach(c => { if (c.type === 'markdown' && /^##\s/.test(c.src)) { s = {title: c.src.split('\n')[0].replace(/^#+\s*/, ''), first: c.i, cells: []}; out.push(s); } if (!s) { s = {title: 'Title', first: c.i, cells: []}; out.push(s); } s.cells.push(c); });
   return out;
 }
@@ -105,15 +144,22 @@ function mount(root) {
   el = root;
   if (!NO.D || !NO.D.notebook) { el.innerHTML = '<div class="wrap"><p class="missing">The notebook export is missing. Run tools/export_site_data.py.</p></div>'; return; }
   secs = sections();
-  el.innerHTML = `<div class="wrap wide"><p class="kick">Learn · Notebook explorer</p><h1>Ahmad_Model_A_AD.ipynb, cell by cell</h1>
-   <p class="lede">The original notebook with its saved outputs. Tap any line of code for an explanation. Study notes explain the important cells. ${NO.badge('measured')} Nothing here can change the notebook.</p>
+  el.innerHTML = `<div class="wrap wide"><p class="kick">Learn · Notebook explorer</p><h1 id="nbTitle"></h1>
+   <p class="lede">The team's original notebooks with their saved outputs. Tap any line of code for an explanation. Study notes explain the important cells. ${NO.badge('measured')} Nothing here can change a notebook.</p>
+   <div class="chips" id="nbPick" role="group" aria-label="Choose a notebook">${Object.entries(NO.NBS).map(([k, v]) => `<button data-k="${k}" ${NO.nb(k) ? '' : 'disabled'}>${v.name} <small>${v.role}</small></button>`).join('')}</div>
    <div class="nb"><nav class="nbtoc" id="nbToc" aria-label="Notebook sections"><input class="in" id="nbQ" type="search" placeholder="Search code and text…" aria-label="Search the notebook"><ol id="nbList"></ol></nav><div id="nbBody"></div></div></div>`;
   $('#nbQ', el).oninput = e => { filter = e.target.value.toLowerCase(); paintToc(); };
-  paintToc();
+  $$('#nbPick button', el).forEach(b => { b.onclick = () => { setNb(b.dataset.k); cur = 0; selLine = null; paint(); history.replaceState(null, '', '#notebook/' + (nbKey === 'ahmad' ? '' : nbKey + ':') + secs[0].first); }; });
+  setNb(nbKey);
+}
+function setNb(k) {
+  if (!NO.nb(k)) k = 'ahmad'; nbKey = k; secs = sections();
+  $$('#nbPick button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k ? 'true' : 'false'));
+  $('#nbTitle').textContent = `${NBTITLE[k]}, cell by cell`; paintToc();
 }
 function paintToc() {
   $('#nbList').innerHTML = secs.map((s, k) => { const hit = !filter || s.cells.some(c => c.src.toLowerCase().includes(filter)); return hit ? `<li><button class="${k === cur ? 'on' : ''}" data-k="${k}">${esc(s.title)}</button></li>` : ''; }).join('');
-  $$('#nbList button').forEach(b => { b.onclick = () => { cur = +b.dataset.k; selLine = null; paint(); history.replaceState(null, '', '#notebook/' + secs[cur].first); window.scrollTo({top: 0}); }; });
+  $$('#nbList button').forEach(b => { b.onclick = () => { cur = +b.dataset.k; selLine = null; paint(); history.replaceState(null, '', '#notebook/' + (nbKey === 'ahmad' ? '' : nbKey + ':') + secs[cur].first); window.scrollTo({top: 0}); }; });
 }
 function paint(focusCell) {
   const s = secs[cur], body = $('#nbBody');
@@ -126,16 +172,16 @@ function paint(focusCell) {
   if (focusCell != null) { const t = $('#nbc-' + focusCell); if (t) { t.classList.add('flash'); setTimeout(() => t.scrollIntoView({block: 'start', behavior: NO.reduced() ? 'auto' : 'smooth'}), 30); } }
 }
 function codeCell(c) {
-  const n = NOTES[c.i], lines = c.src.split('\n');
+  const n = noteFor(c.i), lines = c.src.split('\n');
   const outs = (c.outputs || []).map(o => o.kind === 'img' ? `<img alt="Saved figure output of cell ${c.i}" src="data:image/webp;base64,${o.webp}" loading="lazy">` : `<pre>${esc(o.text.length > 6000 ? o.text.slice(0, 6000) + '\n… (output shortened)' : o.text)}</pre>`).join('');
-  return `<section class="nbcell" id="nbc-${c.i}"><header><span class="tag orig">Original code · cell ${c.i}</span><button class="copy" type="button" data-copy>Copy</button></header>
+  return `<section class="nbcell" id="nbc-${c.i}"><header><span class="tag orig">Original code · ${NO.NBS[nbKey].name}'s notebook, cell ${c.i}</span><button class="copy" type="button" data-copy>Copy</button></header>
    <figure class="code" style="margin:0"><pre class="lines"><code>${lines.map((l, k) => `<span class="ln" tabindex="0" role="button" data-c="${c.i}" data-l="${k}" aria-label="Line ${k + 1}: explain"><i>${k + 1}</i><span>${NO.hlPy(l) || " "}</span></span>`).join('')}</code></pre></figure>
    <div class="lineexp" id="le-${c.i}" hidden></div>
    ${outs ? `<details class="nbout" ${c.outputs.length < 4 ? 'open' : ''}><summary>Saved output${c.outputs.length > 1 ? ` (${c.outputs.length} parts)` : ''}</summary>${outs}</details>` : ''}
    ${n ? `<div class="annot"><p><b>What it does.</b> ${n.what}</p>${n.vars ? `<p><b>Key variables.</b></p><ul>${n.vars.map(v => `<li><code>${esc(v)}</code></li>`).join('')}</ul>` : ''}${n.why ? `<p><b>Why.</b> ${n.why}</p>` : ''}${n.formula ? `<div class="formula"><b>Formula</b><p>${esc(n.formula)}</p></div>` : ''}${n.mistake ? `<p><b>Common mistake.</b> ${n.mistake}</p>` : ''}${n.q ? `<p><b>Question.</b> ${n.q.split('|')[0]}</p><button class="btn sm" data-reveal>Show answer</button><p hidden class="ok">${n.q.split('|')[1]}</p>` : ''}${n.link ? `<p><a class="btn sm" href="#${n.link[0]}">See it in ${n.link[1]} →</a></p>` : ''}</div>` : ''}</section>`;
 }
 function selectLine(l) {
-  const c = +l.dataset.c, k = +l.dataset.l, txt = NO.cell(c).src.split('\n')[k];
+  const c = +l.dataset.c, k = +l.dataset.l, txt = NO.cell(c, nbKey).src.split('\n')[k];
   $$('.ln.sel').forEach(x => x.classList.remove('sel')); l.classList.add('sel');
   const box = $('#le-' + c); box.hidden = false;
   box.innerHTML = `<b>Line ${k + 1}</b> <code>${esc(txt.trim()).slice(0, 140)}</code><ul>${explainLine(txt).map(e => `<li>${e}</li>`).join('')}</ul><p class="note">General explanation matched to the code on this line.</p>`;
@@ -145,6 +191,7 @@ NO.views.notebook = {
   show(arg) {
     if (!secs.length) return;
     let focus = null;
+    if (arg != null && arg !== '') { const m = String(arg).match(/^(ahmad|adham|jasmine):?(\d*)$/); if (m) { if (m[1] !== nbKey) { setNb(m[1]); cur = 0; } arg = m[2]; } else if (nbKey !== 'ahmad' && /^\d+$/.test(arg)) { setNb('ahmad'); cur = 0; } }
     if (arg != null && arg !== '') { const i = +arg; const k = secs.findIndex(s => s.cells.some(c => c.i === i)); if (k >= 0) { cur = k; focus = i; } }
     paint(focus);
   }
