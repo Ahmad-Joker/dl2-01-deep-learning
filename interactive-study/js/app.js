@@ -102,7 +102,7 @@ const home = {
         <h1>Neural Odyssey: <em>inside the mind</em> of a CNN</h1>
         <p class="lede">Follow one real CIFAR-10 photo from its 3,072 pixels to a prediction, through the exact model you trained. Every feature map, kernel and probability on these pages is computed from your saved checkpoints, and every measured number comes from the repository.</p>
         <div class="journey" id="journey" aria-label="The journey of one image"></div>
-        <div class="row"><a class="btn pri" href="#voyage/dataset">Start the voyage</a><a class="btn" href="#map">Open the network map</a><a class="btn" href="#professor">5-minute mock discussion</a></div>
+        <div class="row"><a class="btn pri" href="#voyage/dataset">Start the voyage</a><a class="btn" href="#voyage/adham">Adham's journey ▶</a><a class="btn" href="#voyage/jasmine">Jasmine's journey ▶</a><a class="btn" href="#map">Open the network map</a><a class="btn" href="#professor">5-minute mock discussion</a></div>
         <div class="facts">
           <div><b>500</b><span>images · 300 / 100 / 100</span></div>
           <div><b>25,829</b><span>parameters in A and in A-D</span></div>

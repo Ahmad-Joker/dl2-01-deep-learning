@@ -8,7 +8,20 @@
 'use strict';
 (function () {
 const NO = window.NO, {$, $$, esc, fmt, h, S, clamp, lerp, ease, rgba} = NO;
-const L = NO.LAYERS;
+let J = 'ahmad', L = NO.LAYERS;          // the journey being travelled: Ahmad's 19 layers, or a teammate's stations (journeys.js)
+const team = () => J !== 'ahmad';
+const JNAME = {ahmad: ['Ahmad', 'the CNN'], adham: ['Adham', 'transfer'], jasmine: ['Jasmine', 'evaluation']};
+function setJourney(j) {
+  j = NO.JOURNEYS && NO.JOURNEYS[j] ? j : 'ahmad';
+  const fresh = j !== J || !el || $('#vgProg', el).children.length !== (j === 'ahmad' ? NO.LAYERS : NO.JOURNEYS[j].stations).length;
+  J = j; L = team() ? NO.JOURNEYS[J].stations : NO.LAYERS;
+  if (!el) return;
+  $$('#vgJ button', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.j === J));
+  if (!fresh) return;
+  V.i = -1; V.assetsKey = '';
+  $('#vgProg', el).innerHTML = L.map((l, i) => `<button class="k-${team() ? l.kind : NO.layerKind(l)}" data-i="${i}" aria-label="Station ${i + 1}: ${esc(l.short)}" title="${i + 1}. ${esc(l.short)}"><i></i></button>`).join('');
+  $$('#vgProg button', el).forEach(b => { b.onclick = () => go(+b.dataset.i); });
+}
 const DUR = 3800;                     // ms of the animation inside one station
 const WARP = 1100;                    // ms of warp travel between stations
 const DWELL = 5200;                   // ms to stay on a finished station while auto-playing
@@ -22,7 +35,7 @@ function mount(root) {
   el = root;
   el.innerHTML = `<div class="stagewrap"><div class="stage" id="vgStage">
     <canvas class="main" id="vgCv" tabindex="0" aria-label="Animated station of the voyage. Use the arrow keys to travel, space to pause."></canvas>
-    <div class="hud top-l"><div class="pill" id="vgWhere"></div><a class="pill" href="#map" id="vgMapLink">Open on the map</a></div>
+    <div class="hud top-l"><div class="chips vgj" id="vgJ" role="group" aria-label="Whose journey">${Object.entries(JNAME).map(([k, n]) => `<button data-j="${k}" aria-pressed="${k === J}">${n[0]}<span class="jsub"> · ${n[1]}</span></button>`).join('')}</div><div class="pill" id="vgWhere"></div><a class="pill" href="#map" id="vgMapLink">Open on the map</a></div>
     <div class="hud bot">
       <button class="ctlbtn" id="vgPrev" aria-label="Previous station">◀</button>
       <button class="ctlbtn" id="vgPause" aria-label="Pause">❚❚</button>
@@ -34,8 +47,8 @@ function mount(root) {
    </div>
    <aside class="side" id="vgSide" aria-live="polite"><button class="grab" id="vgGrab" aria-label="Resize the panel"></button><div id="vgPanel"></div></aside></div>`;
   cv = $('#vgCv', el); g = cv.getContext('2d');
-  $('#vgProg', el).innerHTML = L.map((l, i) => `<button class="k-${NO.layerKind(l)}" data-i="${i}" aria-label="Station ${i + 1}: ${esc(l.short)}" title="${i + 1}. ${esc(l.short)}"><i></i></button>`).join('');
-  $$('#vgProg button', el).forEach(b => { b.onclick = () => go(+b.dataset.i); });
+  setJourney(J);
+  $$('#vgJ button', el).forEach(b => { b.onclick = () => { setJourney(b.dataset.j); go(0); cv.focus({preventScroll: true}); }; });
   $('#vgPrev', el).onclick = () => go(V.i - 1);
   $('#vgNext', el).onclick = () => go(V.i + 1);
   $('#vgReplay', el).onclick = () => { V.p = 0; V.t0 = performance.now(); V.paused = false; paintCtl(); };
@@ -59,27 +72,30 @@ function key(e) {
 function paintCtl() {
   $('#vgPause', el).textContent = V.paused ? '▶' : '❚❚'; $('#vgPause', el).setAttribute('aria-label', V.paused ? 'Resume' : 'Pause');
   $('#vgAuto', el).setAttribute('aria-pressed', V.playing); $('#vgAuto', el).classList.toggle('pri', V.playing);
-  $('#vgPrev', el).disabled = V.i === 0; $('#vgNext', el).disabled = V.i === L.length - 1;
+  $('#vgPrev', el).disabled = V.i <= 0; $('#vgNext', el).disabled = V.i === L.length - 1;
   $$('#vgProg button', el).forEach((b, k) => { b.classList.toggle('done', k <= V.i); b.classList.toggle('on', k === V.i); });
-  const l = L[V.i]; $('#vgWhere', el).innerHTML = `<b>Station ${V.i + 1} / ${L.length}</b>&nbsp;${esc(NO.layerTitle(l))}`;
-  $('#vgMapLink', el).href = '#map/' + l.id;
+  const l = L[V.i]; $('#vgWhere', el).innerHTML = `<b>Station ${V.i + 1} / ${L.length}</b>&nbsp;${esc(team() ? l.title : NO.layerTitle(l))}`;
+  $('#vgMapLink', el).href = team() ? NO.JOURNEYS[J].lab(l) : '#map/' + l.id; $('#vgMapLink', el).textContent = team() ? 'Open the lab' : 'Open on the map';
 }
 function go(i) {
   i = clamp(i, 0, L.length - 1); if (i === V.i && V.warp === 0 && V.assets) return;
   V.warpFrom = V.i; V.i = i; V.p = 0; V.hold = 0;
   V.warp = NO.reduced() ? 0 : 1; V.t0 = performance.now() + (NO.reduced() ? 0 : WARP);
-  NO.set('layer', L[i].id);
-  history.replaceState(null, '', '#voyage/' + L[i].id);
+  if (!team()) NO.set('layer', L[i].id);
+  history.replaceState(null, '', '#voyage/' + (team() ? J + ':' : '') + L[i].id);
   panel(); paintCtl();
 }
 function panel() {
-  const l = L[V.i]; $('#vgPanel', el).innerHTML = NO.layerPanel(l.id); NO.mountDemos($('#vgPanel', el));
+  const l = L[V.i];
+  if (team()) { $('#vgPanel', el).innerHTML = NO.JOURNEYS[J].panel(l, V.i); NO.JOURNEYS[J].wire($('#vgPanel', el)); }
+  else { $('#vgPanel', el).innerHTML = NO.layerPanel(l.id); NO.mountDemos($('#vgPanel', el)); }
   V.assetsKey = '';
 }
 
 /* ---------- per-station assets (real activations of the selected model) ---------- */
 function assets() {
-  const key = [S.model, S.sample, V.i].join('|'); if (V.assetsKey === key) return V.assets;
+  const key = [J, S.model, S.sample, V.i].join('|'); if (V.assetsKey === key) return V.assets;
+  if (team()) { V.assets = L[V.i].assets ? L[V.i].assets() : {}; V.assetsKey = key; return V.assets; }
   const id = L[V.i].id, A = {};
   A.f = NO.forward(S.model, S.sample); A.r = NO.M[S.sample];
   A.thumb = NO.thumb(S.sample); A.c96 = NO.rgbCanvas(NO.x255(S.sample), 96);
@@ -132,7 +148,7 @@ function draw(now) {
     } else { g.fillStyle = space ? `rgba(225,232,255,${a})` : rgba(C.muted, a * .8); const sz = 1.8 * (1.15 - s.z); g.fillRect(x, y, sz, sz); }
   }
   // the station
-  const l = L[V.i], kind = NO.layerKind(l), col = C[kind] || C.conv;
+  const l = L[V.i], kind = team() ? l.kind : NO.layerKind(l), col = C[kind] || C.conv;
   const arrive = 1 - warp, sc = NO.reduced() ? 1 : lerp(.25, 1, ease(arrive));
   const box = Math.min(W * .92, H * .8, 760), bw = Math.min(W * .94, box * 1.35), bh = box * .78;
   g.save(); g.globalAlpha = clamp(arrive * 1.3 - .2, 0, 1); g.translate(W / 2, H / 2 + 8); g.scale(sc, sc);
@@ -140,8 +156,12 @@ function draw(now) {
   const glow = g.createRadialGradient(0, 0, bh * .2, 0, 0, bw * .62); glow.addColorStop(0, rgba(col, space ? .1 : .06)); glow.addColorStop(1, rgba(col, 0)); g.fillStyle = glow; g.fillRect(-bw, -bh, bw * 2, bh * 2);
   NO.rr(g, -bw / 2, -bh / 2, bw, bh, 26); g.strokeStyle = rgba(col, .55); g.lineWidth = 1.6; g.stroke();
   g.fillStyle = col; g.font = '800 13px "Exo 2",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
-  g.fillText((NO.KIND_NAME[kind] + ' · ' + l.short).toUpperCase(), -bw / 2 + 18, -bh / 2 + 14);
-  try { (SCENE[l.id] || SCENE._)(g, assets(), ease(V.p), bw - 36, bh - 64, col, now); } catch (e) { console.error(e); }
+  g.fillText(((team() ? l.kick : NO.KIND_NAME[kind]) + ' · ' + l.short).toUpperCase(), -bw / 2 + 18, -bh / 2 + 14);
+  try {
+    let sw = bw - 36, sh = bh - 64;
+    if (team() && sw < 560) { const k = sw / 560; g.translate(0, 10); g.scale(k, k); sw = 560; sh = Math.max(sh / k, 300); }   // teammates' scenes are laid out for >= 560 px; shrink them on phones
+    (team() ? l.scene : SCENE[l.id] || SCENE._)(g, assets(), ease(V.p), sw, sh, col, now);
+  } catch (e) { console.error(e); }
   g.restore();
 }
 
@@ -152,6 +172,7 @@ const arrow = (x1, y1, x2, y2, col, a = 1) => { g.strokeStyle = rgba(col, a); g.
 const stack = (cvs, x, y, s, col, n) => { const k = Math.min(n || cvs.length, 6), dx = s * .07; for (let i = k - 1; i >= 0; i--) { const c = cvs[i % cvs.length]; g.globalAlpha *= 1; img(c, x + i * dx, y - i * dx, s); if (i) { g.fillStyle = rgba(NO.C.bg, .25); g.fillRect(x + i * dx, y - i * dx, s, s); } } g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(x, y, s, s); };
 const shapeLbl = (s, x, y, col) => T(s, x, y, {mono: true, size: 13, c: col || NO.C.muted, w: 600});
 const clsCol = i => NO.C[NO.CLS[i]];
+NO.VG = {T, img, arrow, shapeLbl, clsCol};   // drawing helpers shared with the teammates' journeys (journeys.js)
 
 /* ---------- the 19 scenes ---------- */
 const SCENE = {
@@ -309,7 +330,9 @@ function denseScene(A, p, w, hh, now, drop) {
 NO.views.voyage = {
   mount,
   show(arg) {
-    active = true; const i = arg ? L.findIndex(l => l.id === arg) : L.findIndex(l => l.id === S.layer);
+    active = true; let a = arg || '';
+    const m = /^(adham|jasmine)(?::(.*))?$/.exec(a); setJourney(m ? m[1] : 'ahmad'); a = m ? m[2] || '' : a;
+    const i = team() ? Math.max(0, L.findIndex(l => l.id === a)) : a ? L.findIndex(l => l.id === a) : L.findIndex(l => l.id === S.layer);
     V.i = -1; go(i >= 0 ? i : 0); cancelAnimationFrame(raf); V.last = 0; raf = requestAnimationFrame(frame); setTimeout(() => cv.focus({preventScroll: true}), 50);
   },
   hide() { active = false; cancelAnimationFrame(raf); V.playing = false; }
