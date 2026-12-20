@@ -409,3 +409,10 @@ canvas.flow{width:100%;display:block}
   #v-voyage .hud.top-l a{display:none}
   #v-voyage .hud.top-l .pill{font-size:12.5px;padding:3px 9px}
 }
+
+/* ---------- team labs ---------- */
+table.cm td{padding:3px}
+.cmc{min-width:44px;min-height:40px;border:1px solid var(--line);border-radius:8px;font:800 15px "Exo 2",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.cmc:disabled{opacity:.5;cursor:default}
+#evGrid button{border-width:3px}
+@media (max-width:599px){.cmc{min-width:34px;min-height:36px;font-size:14px}table.cm th,table.cm td{padding:2px}}

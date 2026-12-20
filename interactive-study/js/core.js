@@ -172,15 +172,77 @@ NO.softmax = z => { const m = Math.max(...z), e = Array.from(z, v => Math.exp(v 
 const FWD = new Map();
 NO.forward = (model, i) => {
   const key = model + '|' + i; if (FWD.has(key)) return FWD.get(key);
-  const w = NO.weightsFor(model); if (!w || !PIX[i]) return null;
-  const x = NO.x01(i);
+  if (!PIX[i]) return null;
+  const r = NO.forwardX(model, NO.x01(i)); if (!r) return null;
+  FWD.set(key, r); if (FWD.size > 40) FWD.delete(FWD.keys().next().value);
+  return r;
+};
+/* the same forward pass on any 96x96x3 input in [0, 1] (used for the blurred / greyscale views) */
+NO.forwardX = (model, x) => {
+  const w = NO.weightsFor(model); if (!w) return null;
   const conv1 = conv2d(x, 96, 3, w.conv1), pool1 = maxpool(conv1, 96, 16);
   const conv2 = conv2d(pool1, 48, 16, w.conv2), pool2 = maxpool(conv2, 48, 32);
   const conv3 = conv2d(pool2, 24, 32, w.conv3), pool3 = maxpool(conv3, 24, 64);
   const g = gap(pool3, 12, 64), d32 = dense(g, w.dense32, true), logits = dense(d32, w.predictions, false);
-  const r = {input: x, conv1, pool1, conv2, pool2, conv3, pool3, gap: g, dense32: d32, dropout: d32, logits, probs: NO.softmax(logits)};
-  FWD.set(key, r); if (FWD.size > 40) FWD.delete(FWD.keys().next().value);
-  return r;
+  return {input: x, conv1, pool1, conv2, pool2, conv3, pool3, gap: g, dense32: d32, dropout: d32, logits, probs: NO.softmax(logits)};
+};
+
+/* =====================================================================
+   Jasmine's test views and Grad-CAM, re-implemented from her notebook
+   ===================================================================== */
+/* blur: 3x3 Gaussian (sigma 0.8), REFLECT padding, same kernel per channel. greyscale: tf.image.rgb_to_grayscale, tiled to 3 channels */
+const GK = (() => { const g = [-1, 0, 1].map(o => Math.exp(-o * o / (2 * .8 * .8))); const k = []; let s = 0; for (const a of g) for (const b of g) { k.push(a * b); s += a * b; } return k.map(v => v / s); })();
+NO.BLUR_KERNEL = GK;
+NO.viewX255 = (i, view) => {
+  const x = NO.x255(i); if (view === 'clean' || !view) return x;
+  const n = 96, y = new Float32Array(x.length);
+  if (view === 'grayscale') { for (let p = 0; p < n * n; p++) { const v = .2989 * x[3 * p] + .587 * x[3 * p + 1] + .114 * x[3 * p + 2]; y[3 * p] = y[3 * p + 1] = y[3 * p + 2] = v; } return y; }
+  const rf = q => q < 0 ? -q : q >= n ? 2 * n - 2 - q : q;                      // REFLECT: -1 -> 1, n -> n-2
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) for (let ch = 0; ch < 3; ch++) {
+    let s = 0; for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) s += GK[a * 3 + b] * x[(rf(r + a - 1) * n + rf(c + b - 1)) * 3 + ch];
+    y[(r * n + c) * 3 + ch] = s;
+  }
+  return y;
+};
+const VFWD = new Map();
+NO.forwardView = (model, i, view) => {
+  if (!view || view === 'clean') return NO.forward(model, i);
+  const key = [model, i, view].join('|'); if (VFWD.has(key)) return VFWD.get(key);
+  if (!PIX[i]) return null;
+  const r = NO.forwardX(model, NO.viewX255(i, view).map(v => v / 255)); VFWD.set(key, r); if (VFWD.size > 40) VFWD.delete(VFWD.keys().next().value); return r;
+};
+/* Grad-CAM on conv3 (Jasmine, section 5): score = softmax probability of the predicted class.
+   Backward pass by hand: probs <- logits <- dense32 (ReLU) <- GAP <- pool3 (max) <- conv3.
+   alpha_k = mean over the 24x24 positions of d score / d conv3[:, :, k]; cam = ReLU(sum_k alpha_k * conv3_k) / max */
+NO.gradcam = (model, f, cls) => {
+  const w = NO.weightsFor(model), p = f.probs; if (cls == null) cls = p.indexOf(Math.max(...p));
+  const dz = p.map((v, j) => p[cls] * ((j === cls ? 1 : 0) - v));                 // d p_cls / d logit_j
+  const W2 = w.predictions, W1 = w.dense32, dh = new Float32Array(32), dg = new Float32Array(64);
+  for (let i = 0; i < 32; i++) { if (f.dense32[i] <= 0) continue; let s = 0; for (let j = 0; j < 5; j++) s += W2.k[i * 5 + j] * dz[j]; dh[i] = s; }
+  for (let k = 0; k < 64; k++) { let s = 0; for (let i = 0; i < 32; i++) s += W1.k[k * 32 + i] * dh[i]; dg[k] = s; }
+  /* d score / d pool3 = dg / 144 at every pool3 position; max-pool sends it to one conv3 position per window,
+     so the sum over conv3 positions is dg_k and the mean over 576 positions is dg_k / 576 */
+  const alpha = Array.from(dg, v => v / 576), C = f.conv3, cam = new Float32Array(576); let mx = 0;
+  for (let q = 0; q < 576; q++) { let s = 0; for (let k = 0; k < 64; k++) s += alpha[k] * C[q * 64 + k]; cam[q] = Math.max(0, s); mx = Math.max(mx, cam[q]); }
+  for (let q = 0; q < 576; q++) cam[q] /= mx + 1e-8;
+  return {cam, alpha, cls, dg};
+};
+/* bilinear n -> N (half-pixel centres, like tf.image.resize) */
+NO.upsample = (a, n, N) => {
+  const o = new Float32Array(N * N), sc = n / N;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const fy = Math.max(0, Math.min(n - 1, (y + .5) * sc - .5)), fx = Math.max(0, Math.min(n - 1, (x + .5) * sc - .5)), y0 = Math.floor(fy), x0 = Math.floor(fx), y1 = Math.min(n - 1, y0 + 1), x1 = Math.min(n - 1, x0 + 1), ty = fy - y0, tx = fx - x0;
+    o[y * N + x] = (a[y0 * n + x0] * (1 - tx) + a[y0 * n + x1] * tx) * (1 - ty) + (a[y1 * n + x0] * (1 - tx) + a[y1 * n + x1] * tx) * ty;
+  }
+  return o;
+};
+/* jet colour map, as in Jasmine's figure (cmap="jet") */
+NO.jet = t => { t = clamp(t, 0, 1); const r = clamp(1.5 - Math.abs(4 * t - 3), 0, 1), g = clamp(1.5 - Math.abs(4 * t - 2), 0, 1), b = clamp(1.5 - Math.abs(4 * t - 1), 0, 1); return [r * 255, g * 255, b * 255]; };
+/* an image (96x96x3, 0-255) with a heat map on top (alpha 0.45, like the notebook) */
+NO.overlayCanvas = (x255, heat, alpha = .45) => {
+  const c = NO.newCanvas(96), g = c.getContext('2d'), im = g.createImageData(96, 96);
+  for (let q = 0; q < 9216; q++) { const j = heat ? NO.jet(heat[q]) : null; for (let ch = 0; ch < 3; ch++) im.data[4 * q + ch] = j ? (1 - alpha) * x255[3 * q + ch] + alpha * j[ch] : x255[3 * q + ch]; im.data[4 * q + 3] = 255; }
+  g.putImageData(im, 0, 0); return c;
 };
 NO.kerasProbs = (model, i) => D && D.keras_probs ? D.keras_probs[NO.MODELS[model].wkey][i] : null;
 
@@ -282,14 +344,17 @@ NO.rfTheory = (model, layer) => { const t = NO.archFor(model).rows.find(r => r.n
 /* =====================================================================
    Notebook code: always taken from the real notebook cells
    ===================================================================== */
-NO.cell = i => (D && D.notebook && D.notebook.cells[i]) || null;
+const T = NO.T = window.ODYSSEY_TEAM || null;   // teammates' notebooks and extra data (data/team_data.js)
+NO.NBS = {ahmad: {name: 'Ahmad', role: 'Role A · data and scratch CNNs'}, adham: {name: 'Adham', role: 'Role B · transfer learning'}, jasmine: {name: 'Jasmine', role: 'Role C · evaluation'}};
+NO.nb = (key = 'ahmad') => key === 'ahmad' ? (D && D.notebook) || null : (T && T.notebooks && T.notebooks[key]) || null;
+NO.cell = (i, key) => { const n = NO.nb(key || 'ahmad'); return (n && n.cells[i]) || null; };
 /* lines of a notebook cell from the first line that matches `start` (regex or string), `count` lines (0 = to the end) */
-NO.nbLines = (i, start, count) => {
-  const c = NO.cell(i); if (!c) return null;
+NO.nbLines = (i, start, count, key) => {
+  const c = NO.cell(i, key); if (!c) return null;
   const L = c.src.split('\n'); let a = 0;
   if (start != null) { const re = start instanceof RegExp ? start : null; a = L.findIndex(l => re ? re.test(l) : l.includes(start)); if (a < 0) return null; }
   const b = count ? Math.min(L.length, a + count) : L.length;
-  return {cell: i, from: a + 1, to: b, code: L.slice(a, b).join('\n')};
+  return {cell: i, from: a + 1, to: b, code: L.slice(a, b).join('\n'), nb: key && key !== 'ahmad' ? key : null};
 };
 /* syntax highlighting for Python (keywords, strings, comments, numbers, calls) */
 NO.hlPy = code => {
@@ -305,8 +370,8 @@ NO.hlPy = code => {
 /* a code block with a copy button and its notebook location */
 NO.codeBlock = (snip, opts = {}) => {
   if (!snip) return `<p class="missing">This code could not be found in the notebook data.</p>`;
-  const label = opts.practice ? '<span class="tag practice">Modified practice example, not in the notebook</span>' : `<span class="tag orig">Original code · notebook cell ${snip.cell}${snip.from ? `, lines ${snip.from}–${snip.to}` : ''}</span>`;
-  return `<figure class="code"><figcaption>${label}<button class="copy" type="button" data-copy>Copy</button>${opts.cellLink !== false && !opts.practice ? `<a class="jumpnb" href="#notebook/${snip.cell}">Open cell</a>` : ''}</figcaption><pre><code>${NO.hlPy(snip.code)}</code></pre></figure>`;
+  const label = opts.practice ? '<span class="tag practice">Modified practice example, not in the notebook</span>' : `<span class="tag orig">Original code · ${snip.nb ? NO.NBS[snip.nb].name + "'s notebook, " : 'notebook '}cell ${snip.cell}${snip.from ? `, lines ${snip.from}–${snip.to}` : ''}</span>`;
+  return `<figure class="code"><figcaption>${label}<button class="copy" type="button" data-copy>Copy</button>${opts.cellLink !== false && !opts.practice ? `<a class="jumpnb" href="#notebook/${snip.nb ? snip.nb + ':' : ''}${snip.cell}">Open cell</a>` : ''}</figcaption><pre><code>${NO.hlPy(snip.code)}</code></pre></figure>`;
 };
 NO.practiceBlock = code => NO.codeBlock({code}, {practice: true});
 document.addEventListener('click', e => {
