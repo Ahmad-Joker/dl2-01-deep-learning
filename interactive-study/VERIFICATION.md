@@ -147,3 +147,16 @@ The site now covers Adham's part (Role B) and Jasmine's part (Role C), not only 
 | Exam preparation value | 8.5 | 9 | 127 questions and a professor simulation for every role. |
 | Mobile and tablet | 7.5 | 7.5 | The new pages fit at 375 px, but tapping single layer bars on a phone is fiddly (the slider is the main control). |
 | Accessibility | 6.5 | 6.5 | Same approach as before. Still no screen-reader audit. |
+
+## 5. Guided journeys for Adham and Jasmine (2026-12-21)
+
+The Neural voyage player now has three journeys: Ahmad (19 stations), Adham (10 steps) and Jasmine (11 steps). Pick one with the chips at the top of the voyage, the Start page buttons, or the button at the top of each teammate's lab.
+
+| Check | Result |
+|---|---|
+| Every step of both new journeys | Opened one by one: no console errors, no missing notebook code, no "undefined" or "NaN" in any panel. |
+| Next ▶, arrow keys, step dots, journey switch | All move to the right step and update the address (for example `#voyage/jasmine:inputs`). Switching back to Ahmad's journey restores the 19 stations. |
+| Numbers on the scenes | Read from the saved files at runtime (histories, summaries, results, weight-change evidence, freeze table, per-image predictions, latency) or recomputed from them, as in section 4. Two scenes are labelled as illustrations: the "why borrow" picture and the learning-rate step-size picture. |
+| Grad-CAM step | Uses the same verified browser computation as the evaluation lab. |
+| Phone (375 px) | Scenes scale down to fit; the picker shows first names only; no page overflow. |
+| Offline file | Rebuilt; the new script is inlined. |

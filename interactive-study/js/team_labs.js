@@ -36,6 +36,7 @@ function tMount(root) {
   if (!T().freeze || !b0) { root.innerHTML = '<div class="wrap"><p class="missing">The team data export is missing. Run tools/export_team_data.py.</p></div>'; return; }
   root.innerHTML = `<div class="wrap"><p class="kick" style="color:var(--train)">Learn · Adham's part · Role B</p><h1>Borrowing a brain: transfer learning with MobileNetV2</h1>
   <p class="lede">Your scratch CNNs learned every filter from 300 images. Adham started instead from <b>MobileNetV2</b>, a network already trained on ImageNet (1.28 million photos, 1,000 classes), and taught only a small new head. Every number here comes from Adham's saved files and notebook ${NO.badge('measured')}; the freeze calculator re-does his arithmetic ${NO.badge('data')}.</p>
+  <p><a class="btn pri" href="#voyage/adham">Start the guided journey ▶</a> <span class="note">10 steps, press Next to see what happens next</span></p>
   <div class="big"><div><b>${fmt(b0.total_params)}</b><span>parameters in B0 and in B1 (same network)</span></div><div><b>${fmt(b0.trainable_params)}</b><span>trained in B0: the head only (${(b0.trainable_params / b0.total_params * 100).toFixed(2)}%)</span></div><div><b>${fmt(b1.trainable_params)}</b><span>trained in B1: head + last 20 backbone layers</span></div><div><b>${pct(s0.val_accuracy_at_best)} → ${pct(s1.val_accuracy_at_best)}</b><span>validation accuracy B0 → B1</span></div><div><b>${r0 ? pct(r0.clean_accuracy) : '–'} → ${r1 ? pct(r1.clean_accuracy) : '–'}</b><span>test accuracy B0 → B1 (Jasmine)</span></div></div>
 
   <div class="card"><h2>1 · The two-step plan</h2><div class="grid2"><div>
@@ -186,6 +187,7 @@ function eMount(root) {
   const lat = NO.D.latency || [];
   root.innerHTML = `<div class="wrap"><p class="kick" style="color:var(--eval)">Learn · Jasmine's part · Role C</p><h1>Judging four models fairly</h1>
   <p class="lede">Jasmine evaluated A, A-D, B0 and B1 on the same 100 locked test images, under three views, with the same metrics, then explained them with Grad-CAM and timed them on a CPU. Her saved predictions are ${NO.badge('measured')}; for A and A-D the browser recomputes every view, prediction and Grad-CAM from the real weights ${NO.badge('computed')} and checks them against her files.</p>
+  <p><a class="btn pri" href="#voyage/jasmine">Start the guided journey ▶</a> <span class="note">11 steps, press Next to see what happens next</span></p>
   <div class="big"><div><b>100</b><span>test images, 20 per class, never used for any decision</span></div><div><b>4 × 3</b><span>models × views (clean, blur, greyscale)</span></div><div><b>1,200</b><span>saved per-image predictions</span></div><div><b>200</b><span>timed single-image predictions per model</span></div></div>
 
   <div class="card"><h2>1 · Test image explorer</h2>

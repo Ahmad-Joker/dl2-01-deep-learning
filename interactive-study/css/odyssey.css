@@ -416,3 +416,9 @@ table.cm td{padding:3px}
 .cmc:disabled{opacity:.5;cursor:default}
 #evGrid button{border-width:3px}
 @media (max-width:599px){.cmc{min-width:34px;min-height:36px;font-size:14px}table.cm th,table.cm td{padding:2px}}
+.lp.k-eval .kick{color:var(--eval)}.lp.k-conv .kick{color:var(--conv)}
+.progress button.k-eval.done i{background:var(--eval)}
+.vgj{background:color-mix(in srgb,var(--panel) 90%,transparent);border-radius:12px;padding:2px}
+.vgj button{min-height:36px;padding:3px 10px;font-size:13px}
+@media (max-width:599px){.vgj button{min-height:32px;padding:2px 7px;font-size:12px}}
+@media (max-width:599px){.vgj .jsub{display:none}#v-voyage .hud.top-l #vgWhere{display:none}}
