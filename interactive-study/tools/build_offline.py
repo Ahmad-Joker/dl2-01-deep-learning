@@ -1,7 +1,7 @@
 """Build a single self-contained HTML file of the Neural Odyssey site.
 
 Inlines css/odyssey.css, data/site_data.js and every js/*.js file referenced by
-index.html into dist/Neural_Odyssey_offline.html. The Google Fonts link is
+index.html into Neural_Odyssey_offline.html. The Google Fonts link is
 dropped (the CSS falls back to system fonts), so the file works with no network.
 
 Usage (from the interactive-study folder or anywhere):
@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "dist" / "Neural_Odyssey_offline.html"
+OUT = ROOT / "Neural_Odyssey_offline.html"
 
 
 def main():

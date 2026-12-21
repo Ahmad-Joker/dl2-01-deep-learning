@@ -6,7 +6,7 @@ An interactive study site for **DL2-01**: Role A (data and scratch CNNs) in dept
 
 | Option | How |
 |---|---|
-| Single offline file | Open `dist/Neural_Odyssey_offline.html` in any modern browser (double-click). It needs no other files and no internet. |
+| Single offline file | Open `Neural_Odyssey_offline.html` in any modern browser (double-click). It needs no other files and no internet. |
 | Folder version | Serve the folder, for example `python -m http.server 8000 --directory interactive-study`, then open http://localhost:8000. Opening `index.html` directly also works. |
 
 Fonts load from Google Fonts when you are online. Offline, the site falls back to system fonts.
@@ -49,7 +49,7 @@ Nothing is retrained. The notebooks and checkpoints are never modified.
 ```
 python interactive-study/tools/export_site_data.py   # rebuild data/site_data.js (needs TensorFlow, TFDS)
 python interactive-study/tools/export_team_data.py   # rebuild data/team_data.js (pandas, Pillow)
-python interactive-study/tools/build_offline.py      # rebuild dist/Neural_Odyssey_offline.html
+python interactive-study/tools/build_offline.py      # rebuild Neural_Odyssey_offline.html
 ```
 
 ## Verification

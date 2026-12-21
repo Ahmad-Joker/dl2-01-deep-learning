@@ -28,7 +28,7 @@ Date: 2026-12-12. Tested in the Chromium-based browser built into the Claude des
 | Live modification | Edit → check → solution → maths → retraining note | Works (tested with dilation 3) |
 | Professor | Start, skip parts, countdown, rubric save | Works |
 | Results | Curves, epoch slider, 500-image verification run (~30 s) | Works |
-| Offline file | `dist/Neural_Odyssey_offline.html` served alone | The page loads with only that one request; all views work |
+| Offline file | `Neural_Odyssey_offline.html` served alone | The page loads with only that one request; all views work |
 | Themes and motion | Light study theme; reduced motion | Works |
 | Viewports | Desktop 800 × 600 pane, tablet 768 × 1024, phone 375 × 812 | Usable at all three after the fixes below |
 
