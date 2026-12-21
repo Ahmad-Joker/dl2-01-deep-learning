@@ -144,17 +144,25 @@ const ADHAM = [
    code: () => snip('adham', 26, null, 7),
    exam: ['How many parameters would the head have with Dense 64 instead of Dense 32?', '(1280 + 1) × 64 = 81,984 for Dense 64, plus (64 + 1) × 5 = 325 for the output layer: 82,309 in total.'],
    scene(g, A, p, w, hh) {
-     const cols = [['GAP', '1280 values', NO.C.math, -w * .36], ['Dense 32', 'ReLU', NO.C.math, -w * .08], ['Dropout 0.2', 'training only', NO.C.no, w * .14], ['Dense 5', 'softmax', NO.C.eval, w * .36]].map((c, k) => [c[0], c[1], c[2], lerp(-w * .36, w * .36, k / 3)]);
-     const bw = Math.min(128, w * .19); cols.forEach(([n, s, c, x], k) => { const t = clamp(p * 4 - k, 0, 1); g.globalAlpha = .25 + .75 * t; box(g, x - bw / 2, -hh * .2, bw, hh * .3, c); T(n, x, -hh * .2 + 26, {size: 15, w: 800, c}); T(s, x, -hh * .2 + 48, {size: 12, c: NO.C.muted}); if (k) arrow(cols[k - 1][3] + bw / 2 + 3, -hh * .05, x - bw / 2 - 3, -hh * .05, NO.C.muted, .8); });
+     const cols = [['MobileNetV2', 'frozen', NO.C.muted], ['GAP', '1280 values', NO.C.math], ['Dense 32', 'ReLU', NO.C.math], ['Dropout 0.2', 'training only', NO.C.no], ['Dense 5', 'softmax', NO.C.eval]].map((c, k) => [c[0], c[1], c[2], lerp(-w * .4, w * .4, k / 4)]);
+     const bw = Math.min(118, w * .17), by = -hh * .24, bh2 = hh * .28;
+     cols.forEach(([n, s, c, x], k) => { const t = clamp(p * 5 - k, 0, 1); g.globalAlpha = (k ? .25 + .75 * t : .2 + .45 * t); box(g, x - bw / 2, by, bw, bh2, c); T(n, x, by + 26, {size: 14, w: 800, c}); T(s, x, by + 48, {size: 12, c: NO.C.muted}); if (k) arrow(cols[k - 1][3] + bw / 2 + 3, by + bh2 / 2, x - bw / 2 - 3, by + bh2 / 2, NO.C.muted, .8); });
+     g.globalAlpha = 1;
+     T('B0 =', cols[0][3], by - 16, {size: 13, w: 800, c: NO.C.muted});
+     // bracket under the head: GAP .. Dense 5
+     const bx1 = cols[1][3] - bw / 2, bx2 = cols[4][3] + bw / 2, ky = by + bh2 + 16, kt = clamp(p * 1.6 - .4, 0, 1);
+     g.globalAlpha = kt; g.strokeStyle = NO.C.train; g.lineWidth = 2; g.beginPath(); g.moveTo(bx1, ky - 8); g.lineTo(bx1, ky); g.lineTo(bx2, ky); g.lineTo(bx2, ky - 8); g.stroke();
+     T('the head (trains)', (bx1 + bx2) / 2, ky + 18, {size: 14, w: 800, c: NO.C.train});
+     T('frozen: not part of the head', cols[0][3], ky + 18, {size: 12, c: NO.C.muted});
      g.globalAlpha = 1;
      const parts = [['(1280 + 1) × 32', 40992], ['(32 + 1) × 5', 165]], t = clamp(p * 1.3 - .2, 0, 1);
-     T(`${parts[0][0]} = ${fmt(Math.round(40992 * t))}`, -w * .2, hh * .22, {size: 16, mono: true, c: NO.C.math});
-     T(`${parts[1][0]} = ${fmt(Math.round(165 * t))}`, w * .22, hh * .22, {size: 16, mono: true, c: NO.C.math});
-     if (p > .95) T('head = 40,992 + 165 = 41,157 trainable weights', 0, hh * .34, {size: 17, w: 800});
-     head(hh, 'new layers, random start: the only part that knows our 5 animals');
+     T(`${parts[0][0]} = ${fmt(Math.round(40992 * t))}`, cols[2][3], hh * .26, {size: 16, mono: true, c: NO.C.math});
+     T(`${parts[1][0]} = ${fmt(Math.round(165 * t))}`, cols[4][3] - bw * .2, hh * .26, {size: 16, mono: true, c: NO.C.math});
+     if (p > .95) T('head = 40,992 + 165 = 41,157 trainable weights', 0, hh * .37, {size: 17, w: 800});
+     head(hh, 'B0 = MobileNetV2 (frozen) + a new head that trains: the only part that knows our 5 animals');
    }},
   {id: 'b0', kind: 'train', kick: 'Step 1 · B0', short: 'Train the head', title: 'B0: freeze everything, train the head',
-   what: () => `<code>backbone.trainable = False</code> freezes all ${NO.freezeSim(0, true).L.length} backbone layers. Only the head learns: Adam, learning rate <b>0.001</b>, <b>${ST().s0.epochs_completed || 8}</b> epochs. The best validation loss was at epoch <b>${ST().s0.best_epoch}</b> (${ST().s0.best_val_loss}), with ${pct(ST().s0.val_accuracy_at_best)} validation accuracy.`,
+   what: () => `<code>backbone.trainable = False</code> freezes all ${NO.freezeSim(0, true).L.length} backbone layers. Only the head learns: Adam, learning rate <b>0.001</b>, <b>${ST().s0.epochs_completed || 8}</b> epochs. The best validation loss was at epoch <b>${ST().s0.best_epoch}</b> (${ST().s0.best_val_loss}), with ${pct(ST().s0.val_accuracy_at_best)} validation accuracy.<pre style="font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre;overflow-x:auto;background:rgba(127,127,127,.12);border-radius:10px;padding:10px 12px;margin:10px 0">B0 = [ MobileNetV2 (frozen) ] → GAP → Dense 32 → Dropout 0.2 → Dense 5\n                                └──────── the head (trains) ─────────┘</pre>Only MobileNetV2 is frozen. The head is new, so it trains, and that is why it has <b>Dropout 0.2</b>: it stops the head memorising the 300 training images.`,
    why: () => 'A random head sends large, noisy gradients backwards. If the backbone were trainable at this point, those gradients would damage the pretrained features. So the head is trained first, alone.',
    formula: () => `trainable share = 41,157 / 2,299,141 = <b>${(41157 / 2299141 * 100).toFixed(2)}%</b> of the model.`,
    nums: () => [['41,157', 'trainable (head only)'], [fmt(2257984), 'frozen (backbone)'], [`epoch ${ST().s0.best_epoch}`, `best: val_loss ${ST().s0.best_val_loss}`]],
